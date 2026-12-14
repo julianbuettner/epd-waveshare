@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+- Add partial refresh for the Epd 7in5 V2: `set_lut` selects the waveform, `QuickRefresh` writes the old frame, and `update_partial_frame` a window
+
+### Changed
+
+- Epd 7in5 V2: a set bit of a buffer is a white pixel, like `Color::White` everywhere else in this crate; buffers no longer have to be inverted
+
 ## [v0.6.0] - 2024-10-28
 
 ### Added

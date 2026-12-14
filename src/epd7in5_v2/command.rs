@@ -128,9 +128,32 @@ pub(crate) enum Command {
     ReadVcomValue = 0x81,
     /// This command sets `VCOM_DC` value.
     VcmDcSetting = 0x82,
-    // /// This is in all the Waveshare controllers for Epd7in5, but it's not documented
-    // /// anywhere in the datasheet `¯\_(ツ)_/¯`
-    // FlashMode = 0xE5,
+
+    /// This command defines the partial refresh window.
+    ///
+    /// Data: x_start high/low, x_end high/low, y_start high/low, y_end high/low
+    /// (both ends inclusive) followed by the gate scan mode. The lowest 3 bits of
+    /// the horizontal values are ignored, so the window is always aligned to 8
+    /// pixel columns.
+    PartialWindow = 0x90,
+    /// This command makes the display enter partial mode.
+    PartialIn = 0x91,
+    /// This command makes the display exit partial mode.
+    PartialOut = 0x92,
+
+    /// Cascade setting (CCSET).
+    ///
+    /// `0x00` takes the temperature from the internal sensor, `0x02` from the
+    /// value forced through [`Command::ForceTemperature`].
+    CascadeSetting = 0xE0,
+
+    /// Forced temperature value (TSSET).
+    ///
+    /// The panel has no host writable LUT: the waveforms live in OTP and are
+    /// selected by the (forced) temperature. Waveshare abuses that to pick a
+    /// waveform: `0x5A` is the fast full refresh and `0x6E` the partial refresh
+    /// one (C driver: `EPD_7IN5_V2_Init_Fast` / `EPD_7IN5_V2_Init_Part`).
+    ForceTemperature = 0xE5,
 }
 
 impl traits::Command for Command {
