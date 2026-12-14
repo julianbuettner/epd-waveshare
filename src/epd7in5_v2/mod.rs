@@ -25,6 +25,28 @@
 //! The waveforms live in the panel's OTP. Panels of early batches have none for the
 //! partial refresh and flash on [`RefreshLut::Quick`] too.
 //!
+//! # Four shades of gray
+//!
+//! Newer panels (Waveshare: sold after 2024-10-23) have a waveform in their OTP
+//! that drives every pixel to one of four shades. It picks the shade by the pixel's
+//! bits in the two buffers of the controller, which hold a plane of the image each
+//! instead of the old and the new frame:
+//!
+//! | Shade      | [`update_old_frame`](QuickRefresh::update_old_frame) | [`update_new_frame`](QuickRefresh::update_new_frame) |
+//! |------------|---|---|
+//! | white      | 0 | 0 |
+//! | light gray | 1 | 0 |
+//! | dark gray  | 0 | 1 |
+//! | black      | 1 | 1 |
+//!
+//! Unlike everywhere else in this driver, a set bit is ink here: the mode is set up
+//! byte for byte like in Waveshare's driver, with its data polarity. A refresh in
+//! four shades starts with [`Epd7in5::wake_up_four_gray`] in place of
+//! [`wake_up`](WaveshareDisplay::wake_up), which resets the panel, then both
+//! planes are written and [`display_frame`](WaveshareDisplay::display_frame)
+//! shows them. The whole panel flashes, and there is no partial refresh in four
+//! shades. The next [`wake_up`](WaveshareDisplay::wake_up) leaves the mode.
+//!
 //! Important note for V2:
 //! Revision V2 has been released on 2019.11, the resolution is upgraded to 800×480, from 640×384 of V1.
 //! The hardware and interface of V2 are compatible with V1, however, the related software should be updated.
@@ -75,6 +97,11 @@ const CCSET_MEASURED_TEMPERATURE: u8 = 0x00;
 const CCSET_FORCED_TEMPERATURE: u8 = 0x02;
 /// The forced temperature that selects the waveform of the partial refresh.
 const TSSET_PARTIAL_REFRESH: u8 = 0x6E;
+/// The forced temperature that selects the waveform of the four shades of gray.
+const TSSET_FOUR_GRAY: u8 = 0x5F;
+/// VCOM and data interval setting of the four shades of gray, as in Waveshare's
+/// driver: a set bit is ink (`DDX = 00`).
+const CDI_FOUR_GRAY: [u8; 2] = [0x10, 0x07];
 
 /// Epd7in5 (V2) driver
 ///
@@ -292,6 +319,31 @@ where
     RST: OutputPin,
     DELAY: DelayNs,
 {
+    /// Resets the panel and sets it up for a refresh in four shades of gray, see the
+    /// module docs: the frames written after it are the two planes of the image.
+    ///
+    /// The steps are those of `EPD_7IN5_V2_Init_4Gray` in Waveshare's driver, which
+    /// leaves the power setting and the resolution at the controller's defaults.
+    pub fn wake_up_four_gray(
+        &mut self,
+        spi: &mut SPI,
+        delay: &mut DELAY,
+    ) -> Result<(), SPI::Error> {
+        self.interface.reset(delay, 10_000, 2_000);
+
+        self.cmd_with_data(spi, Command::PanelSetting, &[0x1F])?;
+        self.cmd_with_data(spi, Command::VcomAndDataIntervalSetting, &CDI_FOUR_GRAY)?;
+        self.command(spi, Command::PowerOn)?;
+        delay.delay_ms(100);
+        self.wait_until_idle(spi, delay)?;
+        self.cmd_with_data(spi, Command::BoosterSoftStart, &[0x27, 0x27, 0x18, 0x17])?;
+        // Waveforms are picked by forcing a temperature, see
+        // `Command::ForceTemperature`.
+        self.cmd_with_data(spi, Command::CascadeSetting, &[CCSET_FORCED_TEMPERATURE])?;
+        self.cmd_with_data(spi, Command::ForceTemperature, &[TSSET_FOUR_GRAY])?;
+        Ok(())
+    }
+
     fn command(&mut self, spi: &mut SPI, command: Command) -> Result<(), SPI::Error> {
         self.interface.cmd(spi, command)
     }

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Add partial refresh for the Epd 7in5 V2: `set_lut` selects the waveform, `QuickRefresh` writes the old frame, and `update_partial_frame` a window
+- Add four shades of gray for the Epd 7in5 V2: `wake_up_four_gray` selects the waveform, and the two frames of `QuickRefresh` are the planes of the image
 
 ### Changed
 

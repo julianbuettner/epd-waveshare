@@ -151,8 +151,9 @@ pub(crate) enum Command {
     ///
     /// The panel has no host writable LUT: the waveforms live in OTP and are
     /// selected by the (forced) temperature. Waveshare abuses that to pick a
-    /// waveform: `0x5A` is the fast full refresh and `0x6E` the partial refresh
-    /// one (C driver: `EPD_7IN5_V2_Init_Fast` / `EPD_7IN5_V2_Init_Part`).
+    /// waveform: `0x5A` is the fast full refresh, `0x6E` the partial refresh and
+    /// `0x5F` the one of four shades of gray (C driver: `EPD_7IN5_V2_Init_Fast` /
+    /// `EPD_7IN5_V2_Init_Part` / `EPD_7IN5_V2_Init_4Gray`).
     ForceTemperature = 0xE5,
 }
 
